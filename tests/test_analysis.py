@@ -4,7 +4,7 @@ import pytest
 
 from volsurface.analysis import analyze, grid_checks
 from volsurface.data import demo
-from volsurface.model import SVI, fit, holdout
+from volsurface.model import SVI, _iv_jacobian, _unpack, fit, holdout
 
 
 @pytest.fixture(scope="module")
@@ -20,13 +20,30 @@ def test_recover_smile():
     np.testing.assert_allclose(fit(quotes).variance(k), model.variance(k), atol=1e-7)
 
 
+def test_jacobian():
+    params = np.array([0.025, 0.16, -0.6, 0.02, 0.21])
+    k = np.linspace(-0.45, 0.45, 17)
+
+    def vol(p):
+        return np.sqrt(_unpack(p, 1).variance(k))
+
+    h = 1e-6
+    numerical = np.column_stack(
+        [(vol(params + d) - vol(params - d)) / (2 * h) for d in h * np.eye(5)]
+    )
+    np.testing.assert_allclose(_iv_jacobian(params, k), numerical, atol=1e-8)
+
+
 def test_holdout_is_independent(result):
     quotes = result.audit[result.audit.fitted.notna()]
     quotes = quotes[quotes.expiry == result.smiles.expiry.iloc[0]].sort_values("k").copy()
     test = holdout(quotes)
-    quotes.loc[test.index, "iv"] += 0.05
+    assert test.index.is_unique and len(test) == len(quotes) - 2
+    hidden = test.index[test.fold == 2]
+    quotes.loc[hidden, "iv"] += 0.005
     assert test.k.min() > quotes.k.min() and test.k.max() < quotes.k.max()
-    pd.testing.assert_frame_equal(holdout(quotes)[["svi", "linear"]], test[["svi", "linear"]])
+    cols = ["svi", "linear"]
+    pd.testing.assert_frame_equal(holdout(quotes).loc[hidden, cols], test.loc[hidden, cols])
 
 
 def test_detect_inversion_and_mask_outside_overlap():

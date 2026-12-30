@@ -51,6 +51,7 @@ def grid_checks(smiles: pd.DataFrame, size: int = 121) -> pd.DataFrame:
 
 def analyze(raw: pd.DataFrame, rate=0.04, dividend=0.01, max_spread=0.25) -> Analysis:
     audit = clean(raw, rate, dividend, max_spread)
+    audit["fitted"] = np.nan
     accepted = audit[audit.reason == "accepted"]
     rows, tests, skipped = [], [], {}
     for expiry, group in accepted.groupby("expiry"):
@@ -75,6 +76,8 @@ def analyze(raw: pd.DataFrame, rate=0.04, dividend=0.01, max_spread=0.25) -> Ana
                 left=left,
                 right=right,
                 count=len(quotes),
+                svi_rmse=float(100 * np.sqrt(np.mean((test.svi - test.iv) ** 2))),
+                linear_rmse=float(100 * np.sqrt(np.mean((test.linear - test.iv) ** 2))),
                 forward=quotes.forward.iloc[0],
                 atm=np.sqrt(model.variance(0) / t),
                 **asdict(model),
