@@ -386,7 +386,7 @@
         overflow-x: auto;
       }
       #byExpiry table {
-        min-width: 480px;
+        min-width: 700px;
       }
     </style>
   </head>
@@ -483,11 +483,13 @@
         </article>
       </section>
       <details>
-        <summary>Cross-validation by expiry</summary>
+        <summary>Cross-validation and forward prices by expiry</summary>
         <div id="byExpiry"></div>
         <p>
           Both models train on the outermost strikes in each fold. Each interior
-          strike is held out once.
+          strike is held out once. The model uses the carry forward. The parity
+          estimate uses three to five matched call and put pairs for comparison
+          only.
         </p>
       </details>
       <footer>

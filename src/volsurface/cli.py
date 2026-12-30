@@ -32,7 +32,7 @@ def main(argv=None):
         source_name = "Yahoo Finance"
     else:
         try:
-            raw = pd.read_csv(args.csv, float_precision="round_trip") if args.csv else demo()
+            raw = pd.read_csv(args.csv) if args.csv else demo()
         except (OSError, ValueError) as error:
             parser.error(str(error))
         source_name = "CSV replay" if args.csv else "Synthetic demo"

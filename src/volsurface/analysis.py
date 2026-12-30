@@ -18,6 +18,24 @@ class Analysis:
     summary: dict
 
 
+def parity_reference(chain: pd.DataFrame, rate: float) -> tuple[float, int]:
+    """Independent carry diagnostic, never used to fit or select quotes."""
+    eligible = chain[chain.reason.isin(["accepted", "ITM or ATM put"])]
+    pairs = (
+        eligible.sort_values("spread", kind="stable")
+        .drop_duplicates(["strike", "side"])
+        .pivot(index="strike", columns="side", values="mid")
+        .reindex(columns=["call", "put"])
+        .dropna()
+    )
+    difference = pairs.call - pairs.put
+    nearest = difference.abs().nsmallest(5).index
+    if len(nearest) < 3:
+        return np.nan, len(nearest)
+    forwards = nearest.to_numpy() + np.exp(rate * chain.t.iloc[0]) * difference.loc[nearest]
+    return float(forwards.median()), len(nearest)
+
+
 def grid_checks(smiles: pd.DataFrame, size: int = 121) -> pd.DataFrame:
     """Sample g(k) and changes in w(k) against the preceding fitted expiry."""
     frames = []
@@ -67,6 +85,7 @@ def analyze(raw: pd.DataFrame, rate=0.04, dividend=0.01, max_spread=0.25) -> Ana
             skipped[expiry] = str(error)
             continue
         t = quotes.t.iloc[0]
+        reference, pairs = parity_reference(audit[audit.expiry == expiry], rate)
         fitted = np.sqrt(model.variance(quotes.k) / t)
         audit.loc[quotes.index, "fitted"] = fitted
         rows.append(
@@ -79,6 +98,8 @@ def analyze(raw: pd.DataFrame, rate=0.04, dividend=0.01, max_spread=0.25) -> Ana
                 svi_rmse=float(100 * np.sqrt(np.mean((test.svi - test.iv) ** 2))),
                 linear_rmse=float(100 * np.sqrt(np.mean((test.linear - test.iv) ** 2))),
                 forward=quotes.forward.iloc[0],
+                parity_forward=reference,
+                parity_pairs=pairs,
                 atm=np.sqrt(model.variance(0) / t),
                 **asdict(model),
             )

@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from volsurface.analysis import analyze, grid_checks
+from volsurface.analysis import analyze, grid_checks, parity_reference
 from volsurface.data import demo
 from volsurface.model import SVI, _iv_jacobian, _unpack, fit, holdout
 
@@ -59,6 +59,22 @@ def test_detect_inversion_and_mask_outside_overlap():
 
 def test_butterfly_violation():
     assert SVI(0.001, 2, 0, 0, 0.01).density_factor(0.1) < 0
+
+
+def test_parity_reference():
+    chain = pd.DataFrame(
+        dict(
+            strike=[98, 98, 100, 100, 102, 102],
+            side=["call", "put"] * 3,
+            mid=[4, 2, 3, 3, 2, 4],
+            reason="accepted",
+            spread=0.01,
+            t=1,
+        )
+    )
+    assert parity_reference(chain, 0) == (100, 3)
+    assert np.isnan(parity_reference(chain.iloc[:4], 0)[0])
+    assert parity_reference(chain[chain.side == "put"], 0)[1] == 0
 
 
 def test_surface_support_and_metrics(result):

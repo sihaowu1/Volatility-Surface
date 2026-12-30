@@ -56,7 +56,16 @@ el("testnote").textContent =
   " interior strikes across five folds. Errors in volatility points.";
 table(
   "byExpiry",
-  ["Expiry", "Test strikes", "SVI RMSE", "Linear RMSE", "Lower error"],
+  [
+    "Expiry",
+    "Test strikes",
+    "SVI RMSE",
+    "Linear RMSE",
+    "Lower error",
+    "Carry F",
+    "Parity F",
+    "Pairs",
+  ],
   slices.map((r) => [
     r.expiry,
     r.count - 2,
@@ -67,6 +76,9 @@ table(
       : r.svi_rmse < r.linear_rmse
         ? "SVI"
         : "Linear",
+    r.forward.toFixed(2),
+    r.parity_forward?.toFixed(2) ?? "—",
+    r.parity_pairs,
   ]),
 );
 table(
