@@ -93,7 +93,7 @@ def analyze(raw: pd.DataFrame, rate=0.04, dividend=0.01, max_spread=0.25) -> Ana
     summary = dict(
         ticker=str(raw.ticker.iloc[0]),
         spot=float(raw.spot.iloc[0]),
-        asof=str(raw["asof"].iloc[0]),
+        asof=pd.Timestamp(raw["asof"].iloc[0]).isoformat(),
         rate=rate,
         dividend=dividend,
         max_spread=max_spread,
