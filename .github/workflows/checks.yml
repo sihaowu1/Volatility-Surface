@@ -1,0 +1,27 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked --group notebook
+      - run: uv run --no-sync ruff check
+      - run: uv run --no-sync ruff format --check
+      - run: uv run --no-sync pytest -q
+      - run: uv run --no-sync volsurface
+      - run: uv run --no-sync jupyter nbconvert --execute --to notebook --output-dir reports --ExecutePreprocessor.timeout=180 volatility_surface.ipynb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-report
+          path: reports/latest/
