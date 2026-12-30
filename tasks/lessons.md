@@ -1,0 +1,6 @@
+# Lessons
+
+- Use the branch checked out on disk. Verify it before starting work and leave branch management to the user.
+- Use Git CLI with the repository's configured identity. Commit in reviewable steps and update the task checklist.
+- Use uv for Python environments, dependency changes, scripts and tests.
+- Dates and plot coordinates need explicit conventions. Midnight UTC can drop same-day options, and uniformly spaced heatmap rows can misrepresent irregular expiry intervals.
